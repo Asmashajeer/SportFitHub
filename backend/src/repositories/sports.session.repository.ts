@@ -141,7 +141,12 @@ export class SportsSessionRepository extends BaseRepository<ISportsSession> impl
     });
   }
 
-
+async findOneAndUpdateWithPopulate(id: string, update: UpdateQuery<ISportsSession>) {
+  return this.model
+    .findByIdAndUpdate(id, update, { new: true })
+    .populate('sportCategory', 'sportName')
+    ;
+}
 
 
   //   vector Search 

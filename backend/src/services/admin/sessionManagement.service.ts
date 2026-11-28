@@ -93,7 +93,8 @@ export class SessionManagementService implements ISessionManagementService {
     if (isApproved === true) {
       Active = true;
     }
-    const data = await repo.findOneAndUpdate(id, { isApproved, isActive: Active });
+    
+     const data = await repo.findOneAndUpdateWithPopulate(id, { isApproved, isActive: Active });
     if (!data) throw new AppError(ERROR_MESSAGES.SESSION.UPDATE_FAILED, STATUS_CODE.ERROR.NOT_FOUND);
 
       // Generate and store embedding for semantic search(only when approving )

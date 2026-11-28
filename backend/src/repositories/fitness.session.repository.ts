@@ -134,6 +134,14 @@ export class FitnessSessionRepository extends BaseRepository<IFitnessSession> im
       isActive: false,
     });
   }
+  async findOneAndUpdateWithPopulate(id: string, update: UpdateQuery<IFitnessSession>) {
+  return this.model
+    .findByIdAndUpdate(id, update, { new: true })
+    .populate('fitnessCategory', 'programName')
+    ;
+}
+
+
 
 // -------vector Search
     async vectorSearch(queryEmbedding: number[], limit = 20) {

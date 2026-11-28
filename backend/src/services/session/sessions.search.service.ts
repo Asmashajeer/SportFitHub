@@ -23,7 +23,7 @@ export class SessionsSearchService implements ISessionsSearchService {
 
   async searchSessions(query: string): Promise<SessionPublicResponseDTO[]> {
     const queryEmbedding = await this._embeddingService.embedText(query);
-
+      
     const [sportsResults, fitnessResults] = await Promise.all([
       this._sportSessionRepo.vectorSearch(queryEmbedding),
       this._fitnessSessionRepo.vectorSearch(queryEmbedding),
