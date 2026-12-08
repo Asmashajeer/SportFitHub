@@ -35,6 +35,7 @@ export default class PaymentService implements IPaymentService {
 
   createCheckoutSession = async ({ userId, lockKeys, ...payload }: CreateCheckoutSessionDTO): Promise<Stripe.Checkout.Session> => {
     const timezone = getTimezone();
+    console.log('------------payload---------\n',payload);
     const userInfo = await this._userRepo.findById(userId);
     if (!userInfo) throw new AppError(ERROR_MESSAGES.AUTH.USER_NOT_FOUND, STATUS_CODE.ERROR.NOT_FOUND);
 
@@ -42,7 +43,7 @@ export default class PaymentService implements IPaymentService {
     const session = await sessionRepo.findById(payload.sessionId);
     if (!session) throw new AppError(ERROR_MESSAGES.GENERAL.NOT_FOUND, STATUS_CODE.ERROR.NOT_FOUND);
 
-    const amount = session.pricing[0].price * 100;
+    const amount = payload.amount * 100;
 
     const sessionCreateParams: Stripe.Checkout.SessionCreateParams = {
       line_items: [
@@ -53,7 +54,8 @@ export default class PaymentService implements IPaymentService {
               name: session.sessionName, // The title the user sees on Stripe's page
               // description: `Booking for ${payload.date} at ${payload.slotTime}`,
             },
-            unit_amount: amount,
+            unit_amount: amount/payload.numberOfSessions,
+            //  amount: amount,
           },
           quantity: payload.numberOfSessions,
         },

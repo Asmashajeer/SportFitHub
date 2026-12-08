@@ -13,8 +13,9 @@ const HomePage = () => {
       <main>
         <HeroSection />
         <SportsSection />
+        <div className="mx-auto my-8 h-px  w-40 bg-green-600/40 rounded-full" />
         <FitnessSection />
-        {/* <CampSection /> */}
+        
       </main>
       <Footer />
     </div>

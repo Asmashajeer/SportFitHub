@@ -35,7 +35,7 @@ const Header = () => {
           <img 
               src="/sportfithub_logo.png" 
               alt="SportFitHub" 
-              className="h-8 w-auto  md:h-10 px-4 object-contain transition-transform group-hover:scale-105"
+              className="h-15 w-auto  md:h-20 px-4 object-contain transition-transform group-hover:scale-105"
           />   
           
         </div>

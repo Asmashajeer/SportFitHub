@@ -63,7 +63,7 @@ const SportsBanner = () => {
             key={content.title}
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
-            className="text-6xl md:text-8xl font-black text-white leading-[0.9] tracking-tighter italic uppercase"
+            className="text-4xl md:text-6xl font-black  text-white leading-[0.9] tracking-tighter italic uppercase"
           >
             {content.title} <br />
             <span
@@ -82,7 +82,7 @@ const SportsBanner = () => {
           <div className="flex flex-wrap items-center gap-4 mt-8 justify-center md:justify-start">
             <Button
               size="lg"
-              className="bg-emerald-700 text-white hover:bg-yellow-400 transition-colors rounded-full px-8 h-14 font-bold text-lg group"
+              className="border-2 text-white/80"
               onClick={() => {
                   document.getElementById('sessions')?.scrollIntoView({ behavior: 'smooth' });
               }}

@@ -35,9 +35,9 @@ const ContentSection = ({
           {/* Text Content */}
           <div className={`${reverse ? 'md:order-2' : 'md:order-1'}`}>
             {/* Added Outfit font and your neon primary color for the header */}
-            <h2 className="text-4xl md:text-5xl font-extrabold mb-6 font-sans tracking-tight leading-tight">
+            <h3 className="text-3xl md:text-4xl font-extrabold mb-6 font-sans tracking-tight leading-tight">
               {title}
-            </h2>
+            </h3>
             <p className="text-muted-foreground mb-10 leading-relaxed text-lg">
               {description}
             </p>

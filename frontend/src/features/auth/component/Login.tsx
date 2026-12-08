@@ -153,7 +153,7 @@ const Login = () => {
           <img 
               src="/sportfithub_logo.png" 
               alt="SportFitHub" 
-              className="h-10 w-auto   object-contain transition-transform group-hover:scale-105"
+              className="h-18 w-auto   object-contain transition-transform group-hover:scale-105"
           />      
           
         </div>
