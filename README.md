@@ -57,6 +57,9 @@ This project was independently designed and developed as a full-stack applicatio
 <h3>Sports Listing</h3>
 <img src="./screenshots/sportfithub.com_sports.png" alt="Sports Listing Page" width="600">
 
+<h3>Session Detail</h3>
+<img src="./screenshots/sportfithub.com__session_detail.png" alt="Session Detail Page" width="600">
+
 ## Deployment
 
 - Frontend: Amazon S3
