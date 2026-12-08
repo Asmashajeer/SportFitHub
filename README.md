@@ -52,7 +52,7 @@ This project was independently designed and developed as a full-stack applicatio
 ## Application Screenshots
 
 <h3>Homepage</h3>
-<img src="./screenshots/sportfithub_home.com_.png" alt="SportFit Hub Homepage" width="600">
+<img src="./screenshots/sportfithub_home.png" alt="SportFit Hub Homepage" width="600">
 
 <h3>Sports Listing</h3>
 <img src="./screenshots/sportfithub.com_sports.png" alt="Sports Listing Page" width="600">
