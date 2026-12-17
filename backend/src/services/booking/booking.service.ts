@@ -33,7 +33,6 @@ import {
   UserBookedSessionsResponseDTO,
   UserBookingResponseDTO,
   UserBookingResponseDTOwithStatusCount,
-  
   UserSessionsResponseDTOwithPopulatedSession,
   UserSessionsResponseDTOwithPrice,
 } from '@/dtos/response/booking/booking.response.dto';
@@ -71,7 +70,6 @@ import { IPayoutLedgerRepository } from '@/interfaces/repositories/IPayoutLedger
 import { ISettingsService } from '@/interfaces/services/admin/ISettings.service';
 import { dateStrToDate, toDateStr } from '@/utils/date';
 
-
 export class BookingService implements IBookingService {
   private _bookingRepo: IBookingRepository;
   private _bookingSessionRepo: IBookingSessionRepository;
@@ -84,8 +82,8 @@ export class BookingService implements IBookingService {
   private _penaltyService: IPenaltyService;
   private _userRepo: IUserRepository;
   private _trainerRepo: ITrainerRepository;
-  private _payoutLedgerRepo:IPayoutLedgerRepository;
-  private _settingsService:ISettingsService;
+  private _payoutLedgerRepo: IPayoutLedgerRepository;
+  private _settingsService: ISettingsService;
 
   constructor(
     bookingRepo: IBookingRepository,
@@ -99,9 +97,8 @@ export class BookingService implements IBookingService {
     penaltyService: IPenaltyService,
     userRepo: IUserRepository,
     trainerRepo: ITrainerRepository,
-    payoutLedgerRepo:IPayoutLedgerRepository,
-    settingsService:ISettingsService,
-    
+    payoutLedgerRepo: IPayoutLedgerRepository,
+    settingsService: ISettingsService
   ) {
     this._bookingRepo = bookingRepo;
     this._bookingSessionRepo = bookingSessionRepo;
@@ -114,9 +111,8 @@ export class BookingService implements IBookingService {
     this._penaltyService = penaltyService;
     this._userRepo = userRepo;
     this._trainerRepo = trainerRepo;
-    this._payoutLedgerRepo=payoutLedgerRepo;
-     this._settingsService=settingsService;
-    
+    this._payoutLedgerRepo = payoutLedgerRepo;
+    this._settingsService = settingsService;
   }
 
   //--------------lock booking Slots------------------------
@@ -143,14 +139,13 @@ export class BookingService implements IBookingService {
 
   //----------payment and -booking slot ---------------
   async confirmBooking(stripeSession: Stripe.Checkout.Session, paymentIntent: Stripe.PaymentIntent, invoiceId: string): Promise<BookingConfirmResponseDTO> {
-     const existingBooking = await this._bookingRepo.findOne({ stripeSessionId: stripeSession.id });
-      
+    const existingBooking = await this._bookingRepo.findOne({ stripeSessionId: stripeSession.id });
 
     if (existingBooking?.status === BOOKING_STATUS.CONFIRMED) {
-      const existingPayment = await this._paymentRepo.findOne({ bookingId:existingBooking._id });
+      const existingPayment = await this._paymentRepo.findOne({ bookingId: existingBooking._id });
       const bookingData = toUserBookingResponseDTO(existingBooking);
       const paymentData = toUserPaymentResponseDTO(existingPayment);
-      return { booking: bookingData, payment: paymentData };              
+      return { booking: bookingData, payment: paymentData };
     }
     const metadata = stripeSession.metadata;
     if (!metadata) throw new Error('No metadata found in session');
@@ -207,7 +202,7 @@ export class BookingService implements IBookingService {
           )
         )
       );
-      
+
       const occupiedSlots = availabilityResults
         .map((result, index) => ({ result, slot: sessionsToBook[index] }))
         .filter(
@@ -217,7 +212,7 @@ export class BookingService implements IBookingService {
           ...slot,
           remainingCount: result.status === 'fulfilled' ? result.value.remainingCount : 0,
         }));
-      
+
       // 3. If any occupied — throw with summary
       if (occupiedSlots.length > 0) {
         const summary = occupiedSlots.map((slot) => `${slot.date} [${formatTo12Hour(slot.startTime)}- ${formatTo12Hour(slot.endTime)}]`).join(', ');
@@ -266,24 +261,24 @@ export class BookingService implements IBookingService {
         sessionsToBook.map(async (S) => {
           //convert to utc date
           // const utcDate = toUTC_Date(S.date, S.startTime, targetTimezone);
-          const dateOnly = toDateStr(S.date, targetTimezone); 
-          console.log("S.date:  ",S.date);
-          // const dateAsDate = new Date(`${S.date}T00:00:00.000Z`); 
+          const dateOnly = toDateStr(S.date, targetTimezone);
+          console.log('S.date:  ', S.date);
+          // const dateAsDate = new Date(`${S.date}T00:00:00.000Z`);
           // console.log("dateAsDate :",dateAsDate)
           const startDateTimeUTC = createUtcDateTime(S.date, S.startTime, targetTimezone);
           const endDateTimeUTC = createUtcDateTime(S.date, S.endTime, targetTimezone);
-          console.log( 'startDateTimeUTC-',startDateTimeUTC);
-          console.log( 'endDateTimeUTC-',endDateTimeUTC);
+          console.log('startDateTimeUTC-', startDateTimeUTC);
+          console.log('endDateTimeUTC-', endDateTimeUTC);
           await this._bookingSessionRepo.createSessionBooking(
             {
               bookingId: booking._id,
-              bookingUID:booking.bookingUID,
+              bookingUID: booking.bookingUID,
               userId: new Types.ObjectId(userId),
               trainerId: new Types.ObjectId(trainerId),
               sessionId: new Types.ObjectId(sessionId),
               sessionModel: sessionModel,
               slotId: S.slotId,
-              date: dateStrToDate(dateOnly),   
+              date: dateStrToDate(dateOnly),
               // date: utcDate,
               startTime: S.startTime,
               endTime: S.endTime,
@@ -298,7 +293,7 @@ export class BookingService implements IBookingService {
       );
 
       // 3. Link Booking back to Payment
-      payment = await this._paymentRepo.updatePayment(payment._id, { bookingId: booking._id, bookingUID:booking.bookingUID }, dbSession);
+      payment = await this._paymentRepo.updatePayment(payment._id, { bookingId: booking._id, bookingUID: booking.bookingUID }, dbSession);
 
       await dbSession.commitTransaction();
       // const bookingSummary = AllSessionsToBoook.map((slot) => `${slot.date} [${formatTo12Hour(slot.startTime)}- ${formatTo12Hour(slot.endTime)}]`).join(', ');
@@ -387,7 +382,7 @@ export class BookingService implements IBookingService {
 
     const currentBookings = await this._bookingSessionRepo.enrolledCount({
       sessionId: bookingData.sessionId,
-    
+
       startDateTime: { $gte: startDay, $lte: endOfDay },
       slotId: bookingData.slotId,
       status: BOOKING_SESSION_STATUS.SCHEDULED,
@@ -402,7 +397,6 @@ export class BookingService implements IBookingService {
 
   //--------------------check duplicate booking-------------
   checkDuplicateBooking = async (userId: string | Types.ObjectId, sessionId: string | Types.ObjectId, bookingSlots: IBookedSlot[], timezone: string): Promise<string | null> => {
-   
     const duplicateChecks = bookingSlots.map(async (slot) => {
       const utcDate = toUTC_Date(slot.date, slot.startTime, timezone);
       const startDateTimeUTC = createUtcDateTime(slot.date, slot.startTime, timezone);
@@ -448,35 +442,32 @@ export class BookingService implements IBookingService {
   //-----------find user booked sessions------
   async getUserSessions(userId: string | Types.ObjectId): Promise<UserSessionsResponseDTOwithPopulatedSession[]> {
     const sessions = await this._bookingSessionRepo.findUserSessions({ userId: userId });
-    
+
     if (!sessions) throw new AppError(ERROR_MESSAGES.BOOKING.NOT_FOUND, STATUS_CODE.ERROR.NOT_FOUND);
-    
+
     const userSessions = sessions.map((session) => toUserSessionsResponseDTOwithPopulatedSession(session as unknown as IBookedSessionPopulate));
-    
+
     return userSessions;
   }
 
   //----------------reschedule booked session-------------------
 
   async rescheduleSession(sessionBookingId: string, newSlot: BookedSlot): Promise<UserBookedSessionsResponseDTO> {
-
-
     const bookedSession = await this._bookingSessionRepo.findByBookingSessionId(sessionBookingId);
     if (!bookedSession) throw new AppError(ERROR_MESSAGES.BOOKING.NOT_FOUND, STATUS_CODE.ERROR.NOT_FOUND);
-    const { userId, trainerId, sessionId, sessionModel, bookingId ,bookingUID} = bookedSession; 
-  
+    const { userId, trainerId, sessionId, sessionModel, bookingId, bookingUID } = bookedSession;
+
     const dbSession = await mongoose.startSession();
     const userTimezone = getTimezone();
     dbSession.startTransaction();
     try {
       // (Offline = Venue Timezone | Online = Trainer/User Timezone)
       const targetTimezone = !('mode' in bookedSession) || bookedSession.mode === SESSION_MODE.OFFLINE ? bookedSession.timezone : userTimezone || bookedSession.timezone;
-   
+
       const utcDate = toUTC_Date(newSlot.date, newSlot.startTime, targetTimezone);
       const startDateTimeUTC = createUtcDateTime(newSlot.date, newSlot.startTime, targetTimezone);
       const endDateTimeUTC = createUtcDateTime(newSlot.date, newSlot.endTime, targetTimezone);
-         
-        
+
       // Create new session booking
       const newBookingData = await this._bookingSessionRepo.createSessionBooking(
         {
@@ -497,7 +488,7 @@ export class BookingService implements IBookingService {
         },
         dbSession
       );
-     
+
       //  Mark old session as rescheduled
       await this._bookingSessionRepo.updateSessionBookingStatus(sessionBookingId, { status: BOOKING_SESSION_STATUS.RESCHEDULED, rescheduledTo: newBookingData._id }, dbSession);
 
@@ -551,7 +542,7 @@ export class BookingService implements IBookingService {
       return newBooking;
     } catch (error) {
       console.log(error);
-      throw new AppError("error while rescheduling") ;
+      throw new AppError('error while rescheduling');
     } finally {
       dbSession.endSession();
     }
@@ -564,7 +555,6 @@ export class BookingService implements IBookingService {
 
     // const refundBooking = await this._bookingRepo.findById( bookedSession.bookingId );
     const bookedSession = bookedSessions[0];
-   
 
     const refundAmount = bookedSession.bookingId.pricePlan?.unitPrice;
     // (Offline = Venue Timezone | Online = Trainer/User Timezone)
@@ -588,9 +578,22 @@ export class BookingService implements IBookingService {
         },
         dbSession
       );
+      const bookingToCancel = await this._bookingRepo.findOne({
+        _id: bookedSession.bookingId._id,
+        'pricePlan.totalSessions': 1,
+        status: { $ne: BOOKING_STATUS.CANCELLED },
+      });
+      if (bookingToCancel) {
+        await this._bookingRepo.updateBooking(
+          bookingToCancel._id.toString(),
+          { status: BOOKING_STATUS.CANCELLED },
+          dbSession
+        );
+      }
+      
       //add  refund amount  to wallet
       const wallet = await this._walletService.addToWallet(bookedSession.userId._id.toString(), refundAmount, dbSession);
-     
+
       // add corresponding wallet transaction
       await this._walletTransactionService.addTransaction(
         {
@@ -602,7 +605,7 @@ export class BookingService implements IBookingService {
           description: `Refund ${refundAmount} to wallet by cancelling session with bookingId ${bookedSession.bookingId} on ${bookedSession.date} (${bookedSession.startTime}-${bookedSession.endTime})`,
           balanceAfter: wallet.balance,
           bookingId: bookedSession.bookingId,
-          bookingUID:bookedSession.bookingUID,
+          bookingUID: bookedSession.bookingUID,
           bookingSessionId: bookedSession._id,
         },
         dbSession
@@ -701,7 +704,7 @@ export class BookingService implements IBookingService {
     const { page, sessionModel, date, status, limit } = filter;
     const skip = (page - 1) * limit;
     const query: FilterQuery<IBookingSession> = {};
-  
+
     query.trainerId = trainerId;
 
     if (sessionModel) query.sessionModel = sessionModel;
@@ -711,7 +714,6 @@ export class BookingService implements IBookingService {
     }
 
     if (date) {
-     
       //convert to utc date
       const startDay = fromZonedTime(`${date}T00:00:00`, timezone);
       const endofDay = fromZonedTime(`${date}T23:59:59`, timezone);
@@ -720,7 +722,6 @@ export class BookingService implements IBookingService {
 
     const [sessions, totalCount] = await Promise.all([this._bookingSessionRepo.findBookedSessionsPopulatedUser(query, { skip, limit }), this._bookingSessionRepo.count(query)]);
     if (!sessions) {
-     
       throw new AppError(ERROR_MESSAGES.BOOKING.NOT_FOUND, STATUS_CODE.ERROR.NOT_FOUND);
     }
 
@@ -840,7 +841,7 @@ export class BookingService implements IBookingService {
           description: `Booked session with  ${payload.amount}  with booking Id ${booking._id} and payment Id ${payment._id} )`,
           balanceAfter: newWallet.balance,
           bookingId: booking._id,
-          bookingUID:booking.bookingUID
+          bookingUID: booking.bookingUID,
         },
         dbSession
       );
@@ -855,8 +856,8 @@ export class BookingService implements IBookingService {
           return await this._bookingSessionRepo.createSessionBooking(
             {
               bookingId: booking._id,
-              bookingUID:booking.bookingUID,
-              trainerId:new Types.ObjectId(payload.trainerId),
+              bookingUID: booking.bookingUID,
+              trainerId: new Types.ObjectId(payload.trainerId),
               userId: new Types.ObjectId(userId),
               sessionId: new Types.ObjectId(payload.sessionId),
               sessionModel: payload.sessionModel,
@@ -875,7 +876,7 @@ export class BookingService implements IBookingService {
       );
 
       // 3. Link Booking back to Payment
-      payment = await this._paymentRepo.updatePayment(payment._id, { bookingId: booking._id,bookingUID:booking.bookingUID, transactionId: walletTransaction.id }, dbSession);
+      payment = await this._paymentRepo.updatePayment(payment._id, { bookingId: booking._id, bookingUID: booking.bookingUID, transactionId: walletTransaction.id }, dbSession);
 
       await dbSession.commitTransaction();
       const keys = JSON.stringify(lockKeys);
@@ -952,44 +953,46 @@ export class BookingService implements IBookingService {
   }
 
   async autoCompleteSessions() {
-   const results = await this._bookingSessionRepo.autoCompleteExpiredSessions();   
-   if (results .length === 0) return { modifiedCount: 0 };
-    
-   const completedSessions= results.map((session)=>toBookingSession_Price(session)); 
-    
+    const results = await this._bookingSessionRepo.autoCompleteExpiredSessions();
+    if (results.length === 0) return { modifiedCount: 0 };
+
+    const completedSessions = results.map((session) => toBookingSession_Price(session));
+
     const commissionPercent = await this._settingsService.getCommissionPercent(); // admin config
-    const holdHours = await this._settingsService.getHoldHours();  
-    await Promise.all(completedSessions.map(async (session) => {
-      const existing = await this._payoutLedgerRepo.findByBookingSessionId(session.id.toString());
-      if (existing) return; 
-          
-      await this._payoutLedgerRepo.createFromBookingSession(session, commissionPercent, holdHours);     
-    })    
-  );     
-  console.log(`Auto-completed ${completedSessions.length} sessions, created payout ledger entries`);
-  return { modifiedCount: completedSessions.length }; 
+    const holdHours = await this._settingsService.getHoldHours();
+    await Promise.all(
+      completedSessions.map(async (session) => {
+        const existing = await this._payoutLedgerRepo.findByBookingSessionId(session.id.toString());
+        if (existing) return;
+
+        await this._payoutLedgerRepo.createFromBookingSession(session, commissionPercent, holdHours);
+      })
+    );
+    console.log(`Auto-completed ${completedSessions.length} sessions, created payout ledger entries`);
+    return { modifiedCount: completedSessions.length };
   }
 
+  async checkSessionAccess(userId: string, sessionId: string, sessionStartUTC: string): Promise<boolean> {
+    if (!sessionStartUTC) return;
 
-  async checkSessionAccess(userId:string,sessionId:string,sessionStartUTC:string):Promise<boolean>{
-    if(!sessionStartUTC) return;   
-    
-    const startDateTime=new Date(sessionStartUTC);
-    const sessions = await this._bookingSessionRepo.findUserSessions({ sessionId,startDateTime});
-   
-    if (!sessions.length) return false;   
-     console.log("check trainer:   ",sessions[0].trainerId?.userId.toString() === userId);
+    const startDateTime = new Date(sessionStartUTC);
+    const sessions = await this._bookingSessionRepo.findUserSessions({ sessionId, startDateTime });
+
+    if (!sessions.length) return false;
+    console.log('check trainer:   ', sessions[0].trainerId?.userId.toString() === userId);
     if (sessions[0].trainerId?.userId.toString() === userId) return true; // check user is a trainer?
-    
-    console.log("check user:   ",sessions.some(s => s.userId.toString() === userId));
-    return sessions.some(s => s.userId.toString() === userId);  // user is a participant of this session?
-       
-  };
+
+    console.log(
+      'check user:   ',
+      sessions.some((s) => s.userId.toString() === userId)
+    );
+    return sessions.some((s) => s.userId.toString() === userId); // user is a participant of this session?
+  }
 
   //  _________________ function to lock a slot  _____________
   lockSlot = async (lockSlotData: LockSlotDTO, timezone) => {
     const { userId, sessionId, date, slotId, startTime } = lockSlotData;
-    
+
     const utcDate = toUTC_Date(date, startTime, timezone); // convert to UTC Date
     const lockKey = `lock_slot_${sessionId}_${utcDate}_${slotId}`;
     const existingOwner = await this._slotLockService.getLockOwner(lockKey);
@@ -1001,7 +1004,7 @@ export class BookingService implements IBookingService {
       }
     }
     const locked = await this._slotLockService.lockSlot(lockKey, userId, TTLSECONDS);
- 
+
     if (!locked) {
       throw new AppError(`Failed to lock slot`, STATUS_CODE.ERROR.CONFLICT);
     }
@@ -1029,6 +1032,4 @@ export class BookingService implements IBookingService {
 
     await sendPushNotification(fcmToken, payload);
   }
-
-
 }

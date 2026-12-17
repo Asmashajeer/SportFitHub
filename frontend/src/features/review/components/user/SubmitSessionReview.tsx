@@ -122,7 +122,13 @@ const SubmitSessionReview = () => {
 
   return (
     <div className="min-h-screen bg-card flex items-center justify-center p-6">
+           
       <div className="w-full max-w-md bg-zinc-800/70 border border-zinc-700 rounded-xl p-6">
+        <div className=" flex justify-end items-center ">
+          <button onClick={() => navigate(`/user/desktop`)} className="text-slate-400 hover:text-slate-600 transition-colors text-2xl">
+                &times;
+              </button>
+        </div> 
         <h1 className="text-lg font-semibold text-zinc-100">How was your session?</h1>
         <p className="text-s text-green-400 mt-1">
         <strong> {session?.sessionName}</strong> with  <strong>{session?.trainerName}</strong>

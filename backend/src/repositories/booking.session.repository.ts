@@ -68,7 +68,7 @@ export class BookingSessionRepository extends BaseRepository<IBookingSession> im
     const sessions = await this.model
       .find(filter)
       .populate('userId')
-      .populate('bookingId', 'pricePlan  venue')
+      .populate('bookingId', '_id pricePlan  venue')
       .populate('sessionId', '_id trainerId sessionName sessionType maxCapacity bookingDeadline cancellationWindow')
       .lean()
       .sort({ createdAt: 1 })
