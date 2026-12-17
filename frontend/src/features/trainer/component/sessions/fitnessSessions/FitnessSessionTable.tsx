@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/Button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import {  Edit, Eye, EyeOff, X } from 'lucide-react';
+import {  AlertCircle, Edit, Eye, EyeOff, X } from 'lucide-react';
 import ConfirmDialog from '@/components/reusable/ConfirmDialog';
 import toast from 'react-hot-toast';
 import type { FitnessSessionResponseData } from '../../../../session/store/fitness.session.types';
@@ -63,6 +63,12 @@ export const FitnessSessionTable = ({ sessions, pagination, onEdit, refresh }: P
   const handleDeleteAnyway = async () => {
     await TrainerFitnessSessionService.deleteSession(deleteTarget!);
     toast.success('Session deleted, refund to users Wallet and notification sent to users');
+    toast.custom(<div className="flex items-center gap-2 px-4 py-3 rounded-lg border bg-amber-400 text-amber-950 border-amber-800 text-sm">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span> 'A penalty strike has been applied to your account.',</span>
+              </div> ,
+            {duration: 6000 }
+              );
     setDeleteTarget(null);
     refresh();
   };
@@ -100,25 +106,31 @@ export const FitnessSessionTable = ({ sessions, pagination, onEdit, refresh }: P
                 <TableCell>{session.mode} </TableCell>
                 <TableCell>
                   {/* Using Shadcn Badge component */}
-                  <Badge variant={session.isActive ? 'default' : 'secondary'} className={session.isActive ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}>
-                    {session.isActive ? 'Active' : 'Inactive'} <span className={`${session?.isApproved ?'text-green-600':'text-red-600'}`}> {session.isApproved?"":'Pending Approval' }</span>
-                   
-                  </Badge>
+                  {!session.isApproved ? (
+                    <Badge variant="outline" className=" text-amber-600 hover:border-amber-900">
+                      Pending Approval
+                    </Badge>
+                  ) : (
+                    <Badge variant={session.isActive ? 'default' : 'secondary'} className={session.isActive ? 'bg-green-100 text-green-700 hover:bg-green-100' : ''}>
+                      {session.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  )}
                 </TableCell>
                 <TableCell className="text-right space-x-2">
                   <Button variant="ghost" size="sm" className="h-8 text-primary" onClick={() => onEdit(session)}>
                     <Edit />
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 text-primary"
-                    onClick={() => {
-                      handleSessionVisibility(session.id, !session.isActive);
-                    }}
-                  >
-                    {session.isApproved &&(
-                      session.isActive ? (
+
+                 {session.isApproved && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 text-primary"
+                      onClick={() => {
+                        handleSessionVisibility(session.id, !session.isActive);
+                      }}
+                    >
+                      {session.isActive ? (
                         <>
                           <EyeOff size={12} />
                           Hide
@@ -128,9 +140,9 @@ export const FitnessSessionTable = ({ sessions, pagination, onEdit, refresh }: P
                           <Eye size={12} />
                           Show
                         </>
-                      )
-                    )}
-                  </Button>
+                      )}
+                    </Button>
+                  )}
                   <ConfirmDialog
                     icon={<X className="h-4 w-4 text-red-400" />}
                     title={`Delete ${session.sessionName} ?`}

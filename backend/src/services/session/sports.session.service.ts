@@ -74,9 +74,9 @@ export class SportsSessionService implements ISportsSessionService {
   }
 
   //--------------------get session to update
-  async getSessionsToUpdate(id: string): Promise<SportSessionUpdateResponseDTO> {
-    const sessionData = await this._sportsSessionRepo.findBysessionId(id);
-    const session = toSportsSessionUpdateResponseDTO(sessionData);
+  async getSessionsToEdit(id: string): Promise<SportSessionUpdateResponseDTO> {
+    const sessionData = await this._sportsSessionRepo.findBysessionId(id);    
+    const session = toSportsSessionUpdateResponseDTO(sessionData);    
     return session;
   }
 

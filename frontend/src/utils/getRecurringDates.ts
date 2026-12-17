@@ -1,11 +1,11 @@
 import type { ISlots } from '@/features/session/store/session.types';
 
-import { addWeeks } from 'date-fns';
+import { addWeeks, format } from 'date-fns';
 
 export const getRecurringDates = (date: Date, slot: ISlots, count: number) => {
   const dates = [
     {
-      date: date.toString(),
+      date: format(date, 'yyyy-MM-dd'),
       startTime: slot.startTime,
       endTime: slot.endTime,
       slotId: slot._id,

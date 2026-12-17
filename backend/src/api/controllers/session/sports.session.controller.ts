@@ -27,13 +27,13 @@ export class SportsSessionController {
       next(error);
     }
   };
-  getSportSessiontoUpdate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  getSportSessiontoEdit = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const id = req.params.id;
     try {
-      const session = await this._sportsSessionService.getSessionsToUpdate(id);
-      res.status(STATUS_CODE.SUCCESS.CREATED).json({
+      const session = await this._sportsSessionService.getSessionsToEdit(id);
+      res.status(STATUS_CODE.SUCCESS.OK).json({
         success: true,
-        message: SUCCESS_MESSAGES.SESSION.SESSION_CREATED,
+        message: SUCCESS_MESSAGES.GENERAL.FETCHED,
         session,
       });
     } catch (error) {

@@ -45,7 +45,7 @@ export const toSportsSessionUpdateResponseDTO = (session: Partial<ISportsSession
     timezone:session.timezone,
     sessionName: session.sessionName,
     slug: session.slug,
-    sportCategory: session.sportCategory.toString(),
+    sportCategory: session.sportCategory._id.toString(),
     description: session.description,
     duration: session.duration,
     ageGroup: session.ageGroup,

@@ -14,9 +14,9 @@ import { toTrainerProfileData, ToTrainerProfileDTO } from '@/mappers/trainer/tra
 import { AuthUser } from '@/middleware/auth.middleware';
 import { ITrainerProfile } from '@/models/trainerProfile.model';
 import AppError from '@/utils/AppError';
-import { isValidTimezone,  } from '@/utils/availability';
+import { isValidTimezone } from '@/utils/availability';
 import { dateToDateStr } from '@/utils/date';
-import { formatDateTo, toDateStr } from '@/utils/formatTo';
+import { formatDateTo, toDateStr, toMinutes } from '@/utils/formatTo';
 import { sendPushNotification } from '@/utils/push-notification.service';
 import { sendNotificationEmail } from '@/utils/sendNotfication.mail';
 import { serializeTrainerProfile } from '@/utils/serializeTrainerProfile';
@@ -112,10 +112,11 @@ export class TrainerService implements ITrainerService {
 
   async getTrainerByUserId(userId: string): Promise<TrainerProfileDTO> {
     const trainer = await this._trainerRepo.findOne({ userId: userId });
-    const user=await this._userRepo.findById(userId);
+    const user = await this._userRepo.findById(userId);
     if (!trainer) throw new AppError(ERROR_MESSAGES.TRAINER.TRAINER_NOT_FOUND, STATUS_CODE.ERROR.NOT_FOUND);
     const data = serializeTrainerProfile(trainer, { id: user?.id, role: user?.activeRole });
-    const trainerData: TrainerProfileDTO = ToTrainerProfileDTO(data);    return trainerData;
+    const trainerData: TrainerProfileDTO = ToTrainerProfileDTO(data);
+    return trainerData;
   }
 
   //-------------------update profile pic----------
@@ -253,7 +254,7 @@ export class TrainerService implements ITrainerService {
       throw new AppError('Start date is required', STATUS_CODE.ERROR.BAD_REQUEST);
     }
 
-    console.log("---",newFrom,currentFrom,"---");
+    console.log('---', newFrom, currentFrom, '---');
     const fromChanged = newFrom !== null && newFrom !== currentFrom;
     const toChanged = newTo !== currentTo;
 
@@ -305,15 +306,15 @@ export class TrainerService implements ITrainerService {
     // 1. Fetch all active future bookings from 'today' onwards
     const futureBookings = await this._bookingSessionRepo.findActiveFutureBookings(trainer._id, today);
     console.log(futureBookings);
-    for (const booking of futureBookings) {        
-        const bookingDateObj = new Date(booking.date);
-        const dayName = DAYS_OF_WEEK[bookingDateObj.getUTCDay()];
-        
-        console.log("booking.date:", booking.date);
-        console.log("dayName:", dayName);
+    for (const booking of futureBookings) {
+      const bookingDateObj = new Date(booking.date);
+      const dayName = DAYS_OF_WEEK[bookingDateObj.getUTCDay()];
 
-        const newDayConfig = data.availability[dayName];
-        console.log("new config:", newDayConfig);
+      console.log('booking.date:', booking.date);
+      console.log('dayName:', dayName);
+
+      const newDayConfig = data.availability[dayName];
+      console.log('new config:', newDayConfig);
       if (!newDayConfig) continue;
 
       // CHECK 1: Was this day turned completely OFF?
@@ -322,7 +323,7 @@ export class TrainerService implements ITrainerService {
       }
 
       // CHECK 2: Were the hours shortened/shifted so that this booking now falls outside?
-      
+
       if (booking.startTime < newDayConfig.startTime || booking.endTime > newDayConfig.endTime) {
         throw new AppError(
           `Cannot update hours on ${dayName}s. Booking on ${dateToDateStr(booking.date)} (${booking.startTime}-${booking.endTime}) falls outside your new hours (${newDayConfig.startTime}-${newDayConfig.endTime}).`,
@@ -335,7 +336,7 @@ export class TrainerService implements ITrainerService {
       ...data,
       availability: {
         ...data.availability,
-        effectiveFrom: newFrom ? new Date(`${newFrom}T00:00:00.000Z`) :trainer.availability.effectiveFrom,
+        effectiveFrom: newFrom ? new Date(`${newFrom}T00:00:00.000Z`) : trainer.availability.effectiveFrom,
         effectiveTo: newTo ? new Date(`${newTo}T00:00:00.000Z`) : null,
       },
     };
@@ -392,7 +393,6 @@ export class TrainerService implements ITrainerService {
     }
   };
 
-
   //--------------- check session is within in trainer working hours-----------------
   checkWithinWorkingHours = async (sessionData) => {
     const trainerProfile = await this._trainerRepo.findById(sessionData.trainerId);
@@ -400,22 +400,39 @@ export class TrainerService implements ITrainerService {
 
     sessionData.timeSlots.forEach((newDayEntry) => {
       const dayName = newDayEntry.day;
-      const trainerDay = trainerSchedule.find((s)=>s.day===dayName);
+      const trainerDay = trainerSchedule.find((s) => s.day === dayName);
 
-      // 1. Check if they even work that day
+      //  Check if they even work that day
       if (!trainerDay || !trainerDay.isAvailable) {
         throw new AppError(`Trainer does not work on ${dayName}`, STATUS_CODE.ERROR.BAD_REQUEST);
       }
 
-      // 2. Check every slot against working hours
-      newDayEntry.slots.forEach((slot) => {
-        const isOutsideHours = trainerDay.slots.map((s)=> slot.startTime <s.startTime || slot.endTime > s.endTime).filter(Boolean);
+      for (const slot of newDayEntry.slots) {
+        const slotStart = toMinutes(slot.startTime);
+        const slotEnd = toMinutes(slot.endTime);
 
-        if (isOutsideHours) {
-          throw new AppError(`Slot ${slot.startTime}-${slot.endTime} is outside trainer  working hours `, STATUS_CODE.ERROR.BAD_REQUEST);
+        if (slotStart >= slotEnd) {
+          throw new AppError(`Invalid slot ${slot.startTime}-${slot.endTime}`, STATUS_CODE.ERROR.BAD_REQUEST);
         }
-      });
+
+        const isWithinAnyWindow = trainerDay.slots.some((s) => {
+          const workStart = toMinutes(s.startTime);
+          const workEnd = toMinutes(s.endTime);
+          return slotStart >= workStart && slotEnd <= workEnd;
+        });
+
+        if (!isWithinAnyWindow) {
+          throw new AppError(`Slot ${slot.startTime}-${slot.endTime} is outside trainer working hours`, STATUS_CODE.ERROR.BAD_REQUEST);
+        }
+      }
+
+      // newDayEntry.slots.forEach((slot) => {
+      //   const isOutsideHours = trainerDay.slots.map((s)=> slot.startTime <s.startTime || slot.endTime > s.endTime).filter(Boolean);
+
+      //   if (isOutsideHours) {
+      //     throw new AppError(`Slot ${slot.startTime}-${slot.endTime} is outside trainer  working hours `, STATUS_CODE.ERROR.BAD_REQUEST);
+      //   }
+      // });
     });
   };
-  
 }

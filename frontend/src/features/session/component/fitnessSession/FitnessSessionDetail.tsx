@@ -16,7 +16,7 @@ import StickyBookingBar from '../StickyBookingBar';
 import ImageCarousel from '@/components/reusable/ImageCarousel';
 import type { BookingSlot, Payload } from '@/features/booking/store/payment.types';
 import type { IBookedSlot } from '@/features/user/types/user.booking.types';
-import { getDay, parse, parseISO } from 'date-fns';
+import { format, getDay, parse, parseISO } from 'date-fns';
 import BookingService from '@/features/booking/service/bookingService';
 import { useCheckAvailability } from '@/hooks/useCheckAvailability';
 import TimeSlotPicker from '../TimeSlotPicker';
@@ -169,7 +169,7 @@ const FitnessSessionDetail = () => {
           ? bookingSlots
           : [
               {
-                date: selectedDate!.toString(),
+                date: format(selectedDate!, 'yyyy-MM-dd'),
                 slotId: selectedSlot?._id!,
                 startTime: selectedSlot?.startTime!,
                 endTime: selectedSlot?.endTime!,

@@ -9,6 +9,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Loader2 } from 'lucide-react';
+import { useState } from 'react';
 
 interface props {
   icon: React.ReactNode;
@@ -25,6 +27,7 @@ const ConfirmDialog = ({
   onConfirm,
   onCancel,
 }: props) => {
+  const [loading,setLoading]=useState(false);
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -42,10 +45,12 @@ const ConfirmDialog = ({
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
-            onClick={() => onConfirm()}
+          disabled={loading}
+            onClick={() => {setLoading(true);onConfirm()}}
             className="bg-red-600 hover:bg-red-700"
           >
-            Confirm
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {loading?' Cancelling':'Confirm'}           
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

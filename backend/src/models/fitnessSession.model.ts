@@ -94,6 +94,11 @@ const FitnessSessionSchema = new mongoose.Schema<IFitnessSession>(
       enum: AGE_GROUP,
       required: true,
     },
+    gender: {
+      type: String,
+      enum: GENDER,
+      required: true,
+    },
     sessionType: {
       type: String,
       enum: SESSION_TYPE,

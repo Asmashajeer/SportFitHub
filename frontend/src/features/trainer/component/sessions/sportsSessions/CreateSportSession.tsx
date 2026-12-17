@@ -1,5 +1,5 @@
 import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
-import { Trash2, CheckCircle, Clock, Image as ImageIcon, Tag, X, Plus, Minus, Info } from 'lucide-react';
+import { Trash2, CheckCircle, Clock, Image as ImageIcon, Tag, X, Plus, Minus, Info, RefreshCwIcon } from 'lucide-react';
 import { AGE_GROUP, DAYS_OF_WEEK, SESSION_MODE, SESSION_TYPE, TIME_PERIOD } from '@/constants/constants';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,14 +16,12 @@ import { useEffect, useMemo, useState } from 'react';
 import type { SportData } from '@/features/admin/store/types';
 import { useTrainerStore } from '@/features/trainer/store/useTrainerStore';
 
-
 import SessionMode from '../SessionMode';
 import { formatTo12Hour } from '@/utils/formatDate';
 import type { SportsSessionFormValues } from '@/features/trainer/types/trainer.sports.session.types';
 import { TrainerSportSessionService } from '@/features/trainer/service/sessionService/trainer.sports.session.service';
 import { useTrainerAvailability } from '@/features/trainer/hook/useTrainerAvailability';
 import { calculateSessionEndTime } from '@/utils/CalculateSessionEndTime';
-
 
 const initialData = {
   sportCategory: '',
@@ -50,7 +48,7 @@ const initialData = {
   pricing: [{ sessionCount: 1, price: 100 }],
   timeSlots: [
     {
-      day: DAYS_OF_WEEK[1],
+      day: DAYS_OF_WEEK[0],
       slots: [
         {
           startTime: '06:00',
@@ -79,9 +77,10 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
   const { user } = useAuthStore();
   const [sports, setSports] = useState<SportData[]>([]);
   const { availableDays, checkInWorkingHours } = useTrainerAvailability(profile);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sportId, setSportId] = useState('');
 
   const form = useForm<SportsSessionFormValues>({ defaultValues: initialData });
-  const [sportId, setSportId] = useState('');
   const [sessionToEdit, setSessionToEdit] = useState<SportSessionFormResponseDTO | null>(null);
   const {
     reset,
@@ -97,20 +96,20 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
 
   const { fields: slotFields, append: addSlot, remove: removeSlot } = useFieldArray({ control, name: 'timeSlots' });
 
-
   useEffect(() => {
     fetchProfile();
   }, []);
 
+    console.log('profile--',profile);
   //  to get available sports
   useEffect(() => {
     if (!profile) return;
     const getSportCategory = async () => {
       const data = await sportSessionService.getAvailableSports();
       const trainerSportsId = [profile.coreDiscipline, ...(profile.specialties || [])].filter(Boolean);
-      const trainerSports = data.sports.filter((sp:SportData) => trainerSportsId.includes(sp.id));
+      const trainerSports = data.sports.filter((sp: SportData) => trainerSportsId.includes(sp.id));
       setSports(trainerSports);
-      // setSports(data.sports);
+     
     };
     getSportCategory();
   }, [profile]);
@@ -118,15 +117,16 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
   useEffect(() => {
     const getsessionToEdit = async () => {
       if (sessionIdToEdit) {
-        const data = await TrainerSportSessionService.getSessionByIdToUpdate(sessionIdToEdit);
+        const data = await TrainerSportSessionService.getSessionByIdToEdit(sessionIdToEdit);
         setSessionToEdit(data.session);
+        console.log('session to edit-',data.session)
       }
     };
     if (sessionIdToEdit) getsessionToEdit();
   }, [isEditing]);
 
   useEffect(() => {
-    if (isEditing && sessionToEdit) {      
+    if (isEditing && sessionToEdit) {
       setExistingImages(sessionToEdit.images || []);
       const initialAmenities = Array.isArray(sessionToEdit.amenities) ? sessionToEdit.amenities.join(', ') : '';
 
@@ -161,7 +161,7 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
         .replace(/[^\w\s-]/g, '') // Remove special characters
         .replace(/[\s_-]+/g, '-') // Replace spaces with hyphens
         .replace(/^-+|-+$/g, ''); // Trim hyphens from ends
-    setValue('slug', session_slug, { shouldValidate: true ,shouldDirty:true});
+    setValue('slug', session_slug, { shouldValidate: true, shouldDirty: true });
   };
 
   //  check sessions are overlaped each other
@@ -184,6 +184,10 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
       }
     }
     return { hasConflict: false };
+  };
+  const handleCancel = () => {
+    reset(initialData);
+    onClose();
   };
 
   const onSubmit = async (formData: SportsSessionFormValues) => {
@@ -223,6 +227,7 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
       }, []);
 
       try {
+        setIsSubmitting(true);
         const remainingExistingPublicIds = existingImages.map((img) => img.publicId);
 
         let newPublicIds: string[] = [];
@@ -257,13 +262,15 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'An error occurred');
         return;
+      } finally {
+        setIsSubmitting(false);
       }
     }
     onClose();
   };
 
   const handleSelectChange = (name: any, value: string) => {
-    setValue(name, value, { shouldValidate: true ,shouldDirty:true});
+    setValue(name, value, { shouldValidate: true, shouldDirty: true });
   };
   if (!isOpen) return null;
 
@@ -276,7 +283,7 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
             <h2 className="text-xl font-bold text-slate-400">{isEditing ? 'Edit Sport Session' : 'Create Sport Session'}</h2>
             <p className="text-slate-500 text-sm">{isEditing ? 'update the ' : 'Fill in all'} details to publish your coaching program.</p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors text-2xl">
+          <button onClick={handleCancel} className="text-slate-400 hover:text-slate-600 transition-colors text-2xl">
             &times;
           </button>
         </div>
@@ -351,7 +358,7 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
                     <Select
                       key={watch('duration') || Object.keys(TIME_PERIOD)[0]}
                       value={watch('duration').toString() || ''}
-                      onValueChange={(val) => setValue('duration', Number(val),{shouldDirty:true})}
+                      onValueChange={(val) => setValue('duration', Number(val), { shouldDirty: true })}
                       defaultValue={Object.keys(TIME_PERIOD)[0]}
                     >
                       <SelectTrigger>
@@ -543,21 +550,21 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
                                 const newStart = e.target.value;
                                 const duration = watch('duration');
                                 const endTime = calculateSessionEndTime(newStart, duration);
-                                setValue(`timeSlots.${index}.slots.0.endTime`, endTime,{shouldDirty:true});
+                                setValue(`timeSlots.${index}.slots.0.endTime`, endTime, { shouldDirty: true });
                               },
                             })}
                           />
                         </div>
                         {hasError && (
                           <p className="text-[10px] text-red-600 font-bold ml-2">
-                            ⚠️ Outside working hours ({
-                                (() => {
-                                  const daySchedule = profile?.availability?.weeklySchedule?.find((s) => s.day === day);
-                                  if (!daySchedule?.slots || daySchedule.slots.length === 0) return 'No slots set';
-                                  return daySchedule.slots.map((slot) => `${formatTo12Hour(slot.startTime)} - ${formatTo12Hour(slot.endTime)}`).join(', ');
-                                })()
-                              }) 
-                         </p>
+                            ⚠️ Outside working hours (
+                            {(() => {
+                              const daySchedule = profile?.availability?.weeklySchedule?.find((s) => s.day === day);
+                              if (!daySchedule?.slots || daySchedule.slots.length === 0) return 'No slots set';
+                              return daySchedule.slots.map((slot) => `${formatTo12Hour(slot.startTime)} - ${formatTo12Hour(slot.endTime)}`).join(', ');
+                            })()}
+                            )
+                          </p>
                         )}
                         {/* End Time (Read Only) */}
                         <div className="col-span-3 flex  justify-between ;">
@@ -573,7 +580,12 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
                       </div>
                     );
                   })}
-                  <Button variant="outline" type="button" onClick={() => addSlot({ day: availableDays[0], slots: [{startTime: '06:00',endTime: '07:00'},] })} className="text-xs font-bold text-primary">
+                  <Button
+                    variant="outline"
+                    type="button"
+                    onClick={() => addSlot({ day: availableDays[0], slots: [{ startTime: '06:00', endTime: '07:00' }] })}
+                    className="text-xs font-bold text-primary"
+                  >
                     + Add Day Slot
                   </Button>
                 </section>
@@ -587,7 +599,7 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
                     <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded-2xl p-1 shadow-inner">
                       <button
                         type="button"
-                        onClick={() => setValue('bookingDeadline', Math.max(0, watch('bookingDeadline') - 1),{shouldDirty:true})}
+                        onClick={() => setValue('bookingDeadline', Math.max(0, watch('bookingDeadline') - 1), { shouldDirty: true })}
                         className="flex-1 py-3 flex justify-center hover:bg-zinc-800 rounded-xl transition-colors text-zinc-400 hover:text-white"
                       >
                         <Minus size={18} />
@@ -598,7 +610,7 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
                       <div className="w-0.5 h-6 bg-zinc-800" />
                       <button
                         type="button"
-                        onClick={() => setValue('bookingDeadline', watch('bookingDeadline') + 1,{shouldDirty:true})}
+                        onClick={() => setValue('bookingDeadline', watch('bookingDeadline') + 1, { shouldDirty: true })}
                         className="flex-1 py-3 flex justify-center hover:bg-zinc-800 rounded-xl transition-colors text-emerald-500"
                       >
                         <Plus size={18} />
@@ -622,7 +634,7 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
                     <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded-2xl p-1 shadow-inner">
                       <button
                         type="button"
-                        onClick={() => setValue('cancellationWindow', Math.max(2, watch('cancellationWindow') - 1),{shouldDirty:true})}
+                        onClick={() => setValue('cancellationWindow', Math.max(2, watch('cancellationWindow') - 1), { shouldDirty: true })}
                         className="flex-1 py-3 flex justify-center hover:bg-zinc-800 rounded-xl transition-colors text-zinc-400 hover:text-white"
                       >
                         <Minus size={18} />
@@ -633,7 +645,7 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
                       <div className="w-0.5 h-6 bg-zinc-800" />
                       <button
                         type="button"
-                        onClick={() => setValue('cancellationWindow', watch('cancellationWindow') + 1,{shouldDirty:true})}
+                        onClick={() => setValue('cancellationWindow', watch('cancellationWindow') + 1, { shouldDirty: true })}
                         className="flex-1 py-3 flex justify-center hover:bg-zinc-800 rounded-xl transition-colors text-emerald-500"
                       >
                         <Plus size={18} />
@@ -654,11 +666,25 @@ const CreateSportSessionModal = ({ isOpen, isEditing, sessionIdToEdit, onSuccess
                 </div>
               </div>
               <div className="flex justify-end gap-4 border-t">
-                <Button variant="secondary" type="button" onClick={onClose} className="px-6 py-1.5 font-medium text-slate-600 hover:bg-slate-600 hover:text-black rounded-lg transition-all">
+                <Button variant="secondary" type="button" onClick={handleCancel} className="px-6 py-1.5 font-medium text-slate-600 hover:bg-slate-600 hover:text-black rounded-lg transition-all">
                   Cancel
                 </Button>
-                <Button type="submit" disabled={!isDirty} className="px-10 py-2.5 text-white font-bold  hover:bg-green-600 shadow-sm rounded-lg shadow-green-500 transition-all flex items-center gap-2">
-                  <CheckCircle size={18} /> {isEditing ? 'Update Changes' : 'Publish Session'}
+                <Button
+                  type="submit"
+                  disabled={!isDirty}
+                  className="px-10 py-2.5 text-white font-bold  hover:bg-green-600 shadow-sm rounded-lg shadow-green-500 transition-all flex items-center gap-2"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <RefreshCwIcon className="w-4 h-4 animate-spin" />
+                      {isEditing ? 'Updating..' : 'Creating...'}
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-4 h-4" />
+                      {isEditing ? 'Update Changes' : 'Publish Session'}
+                    </>
+                  )}
                 </Button>
               </div>
             </div>

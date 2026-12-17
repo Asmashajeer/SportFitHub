@@ -20,8 +20,8 @@ export const TrainerSportSessionService = {
     return response.data;
   },
 
-  getSessionByIdToUpdate: async (sessionId: string) => {
-    const response = await api.get(SPORTS_SESSION_ROUTE.SPORT_SESSION_TO_UPDATE.BY_ID(sessionId));
+  getSessionByIdToEdit: async (sessionId: string) => {
+    const response = await api.get(SPORTS_SESSION_ROUTE.SPORT_SESSION_TO_EDIT.BY_ID(sessionId));
     return response.data;
   },
 

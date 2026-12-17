@@ -1,5 +1,5 @@
 import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
-import { Trash2, CheckCircle, Clock, Image as ImageIcon, Tag, X, Minus, Plus } from 'lucide-react';
+import { Trash2, CheckCircle, Clock, Image as ImageIcon, Tag, X, Minus, Plus, RefreshCwIcon, Info } from 'lucide-react';
 import { AGE_GROUP, DAYS_OF_WEEK, GENDER, INTENSITY_LEVEL, SESSION_MODE, SESSION_TYPE, TIME_PERIOD } from '@/constants/constants';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/textarea';
@@ -52,7 +52,7 @@ const initialData = {
   pricing: [{ sessionCount: 1, price: 100 }],
   timeSlots: [
     {
-      day: DAYS_OF_WEEK[1],
+      day: DAYS_OF_WEEK[0],
       slots: [
         {
           startTime: '06:00',
@@ -80,8 +80,8 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
   const { user } = useAuthStore();
   const [fitness, setFitness] = useState<FitnessData[]>([]);
   const { availableDays, checkInWorkingHours } = useTrainerAvailability(profile);
-
-  // const [availableDays, setAvailableDays] = useState<string[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+ 
   const [fitnessId, setFitnessId] = useState(''); //fitness category id to add to slug
   const form = useForm<FitnessSessionFormValues>({
     defaultValues: initialData,
@@ -103,6 +103,8 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
     fetchProfile();
   }, []);
 
+  console.log('profile--',profile);
+  console.log('session to edit',sessionToEdit);
   //  to get available programs
   useEffect(() => {
     if (!profile) return;
@@ -114,6 +116,7 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
     };
     getFitnessCategory();
   }, [profile]);
+  
 
   useEffect(() => {
     if (isEditing && sessionToEdit) {
@@ -179,6 +182,10 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
     return { hasConflict: false };
   };
 
+  const handleCancel = () => {
+   reset(initialData);
+    onClose();
+  };
   const onSubmit = async (formData: FitnessSessionFormValues) => {
     fetchProfile();
     if (!profile) {
@@ -188,6 +195,7 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
     const conflict = checkInternalOverlap(watch('timeSlots'));
     if (conflict.hasConflict) {
       toast.error(conflict?.message || 'Time overlap');
+      return;
     }
     const formattedAmenities = formData.amenities
       ? formData.amenities
@@ -195,12 +203,14 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
           .map((item: string) => item.trim())
           .filter((item: string) => item !== '')
       : [];
+
     const formattedRequirements = formData.requirements
       ? formData.requirements
-          .split(',')
+           .split(/[,\n]+/)
           .map((item: string) => item.trim())
           .filter((item: string) => item !== '')
       : [];
+
     if (formData.mode === SESSION_MODE.OFFLINE && !formData.venue?.location) {
       toast.error('select location from map');
       return;
@@ -227,6 +237,7 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
         return acc;
       }, []);
       try {
+        setIsSubmitting(true);
         let finalImageUrls = [...existingImages];
 
         if (formData.images && formData.images.length > 0) {
@@ -258,6 +269,9 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
       } catch (error) {
         toast.error(error?.toString() || 'failed to create session');
       }
+      finally{
+        setIsSubmitting(false);
+      }
     }
 
     // onClose();
@@ -276,7 +290,7 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
             <h2 className="text-xl font-bold text-slate-400">{isEditing ? 'Edit fitness Session' : 'Create Fitness Session'}</h2>
             <p className="text-slate-500 text-sm">{isEditing ? 'update the ' : 'Fill in all'} details to publish your coaching program.</p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors text-2xl">
+          <button onClick={handleCancel} className="text-slate-400 hover:text-slate-600 transition-colors text-2xl">
             &times;
           </button>
         </div>
@@ -408,7 +422,7 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
                           </SelectContent>
                         </Select>
                       )}
-                      {watch('sessionType') === SESSION_TYPE.GROUP && (
+                      {watch('sessionType') === SESSION_TYPE.GROUP && watch('mode') === SESSION_MODE.OFFLINE &&(
                         <div className="flex items-center gap-1 bg-card">
                           <Label className="text-xs text-slate-400">Max </Label>
                           <Input
@@ -461,12 +475,13 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
                 {isEditing ? <SessionMode<FitnessSessionResponseData> /> : <SessionMode<FitnessSessionFormValues> />}
                 <div className="p-2 border bg-card round'ed-lg">
                   <span className="text-xs font-bold text-slate-400 block mb-2">Requirements</span>
-                  <Input
+                  <textarea
+                     rows={1}
                     {...register('requirements', {
                       required: 'add   requirements  ',
                     })}
                     placeholder="Towel, yoga Mat..."
-                    className="w-full text-sm outline-none"
+                    className="w-full text-sm outline-none bg-transparent resize-none overflow-hidden [field-sizing:content]"
                   />
                   {(errors as any)?.requirements && <p className="text-xs text-red-500">{(errors as any).requirements.message}</p>}
                 </div>
@@ -701,11 +716,29 @@ const CreateFitnessSessionModal = ({ isOpen, isEditing, sessionToEdit, onSuccess
 
             {/* Footer Actions */}
             <div className="mt-12 flex justify-end gap-4 pt-6 border-t">
-              <button type="button" onClick={onClose} className="px-6 py-1.5 font-medium text-slate-600 hover:bg-slate-600 hover:text-black rounded-lg transition-all">
+              <div className="flex items-start gap-3 bg-amber-950/30 border border-amber-800/50 rounded-lg p-4 mb-6">
+                <Info className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-amber-400 text-sm font-medium">Sessions require admin approval</p>
+                  <p className="text-amber-600/80 text-xs mt-0.5">Once submitted, your session will be reviewed by our team. You'll be notified once it's approved and visible to clients.</p>
+                </div>
+              </div>
+              <button type="button" onClick={handleCancel} className="px-6 py-1.5 font-medium text-slate-600 hover:bg-slate-600 hover:text-black rounded-lg transition-all">
                 Cancel
               </button>
-              <Button type="submit"  disabled={!isDirty} className="px-10 py-2.5 text-white font-bold  hover:bg-green-600 shadow-sm rounded-lg shadow-green-500 transition-all flex items-center gap-2">
-                <CheckCircle size={18} /> {isEditing ? 'Update Changes' : 'Publish Session'}
+              <Button type="submit"  disabled={!isDirty||isSubmitting} className="px-10 py-2.5 text-white font-bold  hover:bg-green-600 shadow-sm rounded-lg shadow-green-500 transition-all flex items-center gap-2">
+                {isSubmitting ? (
+                  <>
+                    <RefreshCwIcon className="w-4 h-4 animate-spin" />
+                     {isEditing ? 'Updating..' : 'Creating...'}
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4" />
+                    {isEditing ? 'Update Changes' : 'Publish Session'}
+                  </>
+                )}
+             
               </Button>
             </div>
           </form>

@@ -32,7 +32,7 @@ export class FitnessSessionService implements IFitnessSessionService {
   //----------create Session------------------
   async createFitnessSession(sessionData: Partial<IFitnessSession>): Promise<FitnessSessionResponseDTO> {
     //-----------check timeslots are within trainer working hours
-    this._trainerService.checkWithinWorkingHours(sessionData);
+    await this._trainerService.checkWithinWorkingHours(sessionData);
 
     //check for conflict with existing session's timeslots
     const newSlots = sessionData.timeSlots;

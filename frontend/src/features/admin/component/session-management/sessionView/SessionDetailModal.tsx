@@ -2,7 +2,7 @@
 import { Badge } from "@/components/ui/badge";
 import type { AdminFitnessSessionDetails, AdminSportSessionDetails, } from "../../../store/types/session.types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CheckCircle2,  X, XCircle } from "lucide-react";
+import { CheckCircle2,  RefreshCwIcon,  X, XCircle } from "lucide-react";
 
 import Overview from "./Overview";
 import Schedule from "./Schedule";
@@ -10,6 +10,7 @@ import Pricing from "./Pricing";
 import Trainer from "./Trainer";
 import { formatDateDDMMYY } from "@/utils/formatDate";
 import { Button } from "@/components/ui/Button";
+import { useState } from "react";
 
 
 
@@ -22,7 +23,7 @@ interface SessionDetailModalProps {
 }
 const SessionDetailModal=({session,sessionModel,open,onClose,onAction}:SessionDetailModalProps )=>{
   if(!open)return null;
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
  return (
   <div className=" fixed inset-0 mt-6 z-50 flex items-center justify-center shadow-xl ">
       
@@ -89,21 +90,32 @@ const SessionDetailModal=({session,sessionModel,open,onClose,onAction}:SessionDe
               </button> 
               {!session.isApproved  &&(
                 <div className="flex items-center gap-2 p-1 justify-end">
-                  <button onClick={() => {onAction( session?.id, 'approve' );  }}
+                  <button onClick={() => {setIsSubmitting(true);onAction( session?.id, 'approve' );  }}
                       title="Approve"
-                      disabled={session.isApproved}
+                      disabled={session.isApproved ||isSubmitting}
                       className=" flex p-1.5  items-center  gap-2  rounded-lg border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/10 transition-colors"
                       >
-                      <CheckCircle2 className="w-3.5 h-3.5" />  
-                      Approve
+                        {isSubmitting ? (
+                        <>
+                          <RefreshCwIcon className="w-4 h-4 animate-spin" />
+                          Approving
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" />
+                         Approve 
+                        </>
+                      )}
+                     
                   </button>                                    
                   <button
-                      onClick={() => { onAction(session?.id,'reject' ) }}
+                      disabled={session.isApproved ||isSubmitting}
+                      onClick={() => {setIsSubmitting(true); onAction(session?.id,'reject' ) }}
                       title="Reject"
                       className=" flex p-1.5  items-center  gap-2  rounded-lg border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors"
-                      >
-                      <XCircle className="w-3.5 h-3.5" />
-                      Reject
+                      >   
+                        <XCircle className="w-3.5 h-3.5" />
+                        Reject   
                   </button>  
                 </div>
               )}

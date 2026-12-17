@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { getDay, parse, parseISO } from 'date-fns';
+import { format, getDay, parse, parseISO } from 'date-fns';
 import { Clock, MapPin, Users, Shield, ArrowLeft, CheckCircle2, Trophy, Star } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
@@ -168,7 +168,7 @@ const SessionDetail = () => {
           ? bookingSlots
           : [
               {
-                date: selectedDate!.toString(),
+                date: format(selectedDate!, 'yyyy-MM-dd'),
                 slotId: selectedSlot?._id!,
                 startTime: selectedSlot?.startTime!,
                 endTime: selectedSlot?.endTime!,

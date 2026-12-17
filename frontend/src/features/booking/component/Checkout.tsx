@@ -93,7 +93,7 @@ const CheckoutPage = () => {
           const { session } =
             await sessionService.getSessionDetailsfiltered(filter);
           setSession(session);
-          console.log(session);
+         
           
             if(payload.sessionModel === PAYLOAD_MODEL.FITNESS_SESSION &&
             session.mode === SESSION_MODE.ONLINE){
@@ -139,15 +139,14 @@ const CheckoutPage = () => {
 
     isAvailable();
   }, [payload, bookingSlots]);
-
-  console.log('dis', displayData);
+  console.log('PAYLOAD',payload);
+  console.log('disPLAY dATA', displayData);
+ 
 
   const handleCheckout = async () => {
     if (!payload || !user) return;
     if (bookingSlots) {
-      const { occupiedSlots } = await checkAvailability(bookingSlots);
-      console.log('bookingSlot---  :', bookingSlots);
-      console.log('occupaidSlots :', occupiedSlots.length);
+      const { occupiedSlots } = await checkAvailability(bookingSlots);     
       if (occupiedSlots.length > 0) {
         const occupiedSummary = occupiedSlots
           .map(
@@ -165,6 +164,7 @@ const CheckoutPage = () => {
         );
         navigate(redirectTarget, { replace: true });
       }
+      
       setIsRedirecting(true);
       try {
         // stripe Checlkout session       

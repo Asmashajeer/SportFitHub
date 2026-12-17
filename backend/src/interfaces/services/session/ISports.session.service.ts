@@ -11,7 +11,7 @@ import { FilterQuery, Types } from 'mongoose';
 
 export interface ISportsSessionService {
   createSportSession(sessionData: Partial<ISportsSession>): Promise<SportsSessionResponseDTO>;
-  getSessionsToUpdate(id: string): Promise<SportSessionUpdateResponseDTO>;
+  getSessionsToEdit(id: string): Promise<SportSessionUpdateResponseDTO>;
   updateSportSession(id: string | Types.ObjectId, sessionData: Partial<ISportsSession>): Promise<SportSessionUpdateResponseDTO>;
   deleteSportSession(id: string | Types.ObjectId, cancelledBy: UserRole): Promise<SportsSessionResponseDTO>;
   updateSessionVisibility(id: string | Types.ObjectId, isActive: boolean): Promise<SportsSessionResponseDTO>;

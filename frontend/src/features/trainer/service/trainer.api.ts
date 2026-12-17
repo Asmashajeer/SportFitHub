@@ -25,8 +25,8 @@ export const SPORTS_SESSION_ROUTE = {
   SPORT_SESSION: {
     BY_ID: (id: string) => `/trainer/sessions/sports/sport/${id}`,
   },
-  SPORT_SESSION_TO_UPDATE:{
-    BY_ID: (id: string) => `/trainer/sessions/sports/sport/${id}/update`,
+  SPORT_SESSION_TO_EDIT:{
+    BY_ID: (id: string) => `/trainer/sessions/sports/sport/${id}/edit`,
   },
   GET_SESSIONS: '/trainer/sessions/sports',
 };

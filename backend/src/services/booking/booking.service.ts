@@ -268,10 +268,12 @@ export class BookingService implements IBookingService {
           // const utcDate = toUTC_Date(S.date, S.startTime, targetTimezone);
           const dateOnly = toDateStr(S.date, targetTimezone); 
           console.log("S.date:  ",S.date);
-          const dateAsDate = new Date(`${S.date}T00:00:00.000Z`); 
-          console.log("dateAsDate :",dateAsDate)
+          // const dateAsDate = new Date(`${S.date}T00:00:00.000Z`); 
+          // console.log("dateAsDate :",dateAsDate)
           const startDateTimeUTC = createUtcDateTime(S.date, S.startTime, targetTimezone);
           const endDateTimeUTC = createUtcDateTime(S.date, S.endTime, targetTimezone);
+          console.log( 'startDateTimeUTC-',startDateTimeUTC);
+          console.log( 'endDateTimeUTC-',endDateTimeUTC);
           await this._bookingSessionRepo.createSessionBooking(
             {
               bookingId: booking._id,
@@ -450,8 +452,7 @@ export class BookingService implements IBookingService {
     if (!sessions) throw new AppError(ERROR_MESSAGES.BOOKING.NOT_FOUND, STATUS_CODE.ERROR.NOT_FOUND);
     
     const userSessions = sessions.map((session) => toUserSessionsResponseDTOwithPopulatedSession(session as unknown as IBookedSessionPopulate));
-     console.log("return from service",sessions);
-     console.log("DEPLOY CHECK 1")
+    
     return userSessions;
   }
 
